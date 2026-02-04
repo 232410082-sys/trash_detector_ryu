@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Trash Image Recognition</title>
+
+<!-- TensorFlow & Teachable Machine -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.12.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: linear-gradient(
+        -45deg,
+        #4CAF50,
+        #2196F3,
+        #FFC107,
+        #9C27B0,
+        #00BCD4
+    );
+    background-size: 400% 400%;
+    animation: gradientBG 15s ease infinite;
+}
+
+@keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.box {
+    background: rgba(255,255,255,0.95);
+    padding: 22px;
+    width: 100%;
+    max-width: 380px;
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    text-align: center;
+}
+
+h3 {
+    margin-top: 0;
+    color: #333;
+}
+
+/* Upload button */
+.upload-area {
+    margin: 15px 0;
+}
+
+.upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: 30px;
+    font-size: 15px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+
+    background: linear-gradient(135deg, #43A047, #2E7D32);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.upload-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(0,0,0,0.25);
+}
+
+.upload-btn:active {
+    transform: scale(0.96);
+}
+
+.upload-btn input {
+    display: none;
+}
+
+#file-name {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #555;
+}
+
+/* Image preview */
+#preview {
+    width: 100%;
+    margin-top: 12px;
+    border-radius: 10px;
+    display: none;
+}
+
+/* Result */
+#result {
+    margin-top: 16px;
+}
+
+.class-name {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.progress {
+    background: #eee;
+    border-radius: 20px;
+    overflow: hidden;
+    height: 16px;
+    margin-top: 8px;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    transition: width 0.4s ease;
+}
+
+.percent {
+    font-size: 13px;
+    color: #555;
+    margin-top: 4px;
+}
+
+.note {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #777;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+    <h3>🗑️ Trash Image Recognition</h3>
+
+    <div class="upload-area">
+        <label class="upload-btn">
+            📷 Choose Image
+            <input type="file" accept="image/*" onchange="predictImage(event)">
+        </label>
+        <div id="file-name">No file selected</div>
+    </div>
+
+    <img id="preview">
+
+    <div id="result"></div>
+
+    <div class="note">Made By: Ryu Russel</div>
+</div>
+
+<script>
+const MODEL_URL = "https://teachablemachine.withgoogle.com/models/I-k3-z_SK/";
+let model;
+
+// Color theme per class
+const CLASS_THEME = {
+    organic: "#4CAF50",
+    plastic: "#2196F3",
+    paper: "#FFC107",
+    metal: "#71797E",
+    glass: "#9C27B0"
+};
+
+async function loadModel() {
+    model = await tmImage.load(
+        MODEL_URL + "model.json",
+        MODEL_URL + "metadata.json"
+    );
+}
+loadModel();
+
+async function predictImage(event) {
+    if (!model) {
+        alert("Model not ready yet");
+        return;
+    }
+
+    const file = event.target.files[0];
+    document.getElementById("file-name").textContent = file.name;
+
+    const img = document.getElementById("preview");
+    img.style.display = "block";
+    img.src = URL.createObjectURL(file);
+
+    img.onload = async () => {
+        const predictions = await model.predict(img);
+        const best = predictions.reduce((a, b) =>
+            a.probability > b.probability ? a : b
+        );
+
+        const percent = (best.probability * 100).toFixed(2);
+        const key = best.className.toLowerCase();
+        const color = CLASS_THEME[key] || "#607D8B";
+
+        document.getElementById("result").innerHTML = `
+            <div class="class-name" style="color:${color}">
+                ${best.className}
+            </div>
+            <div class="progress">
+                <div class="progress-bar" style="width:${percent}%; background:${color}"></div>
+            </div>
+            <div class="percent">${percent}% confidence</div>
+        `;
+    };
+}
+</script>
+
+</body>
+</html>
